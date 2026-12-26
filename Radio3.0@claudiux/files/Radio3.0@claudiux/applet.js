@@ -281,28 +281,11 @@ const JOBS_DIR = DOT_CONFIG_DIR + "/scheduled-jobs";
 var Paths = {};
 var Programs = ["mpv", "sox", "yt-dlp", "youtube-dl", "pulseeffects", "easyeffects", "streamripper"];
 for (let program of Programs) Paths[`${program}`] = null;
-var populate_Paths = async function() {
-  for (let program of Programs) {
-    await find_program_in_path(`${program}`)
-    .then((result) => {Paths[`${program}`] = result})
-    .catch(e => {global.log("find_program_in_path() error: " + e)});
-  }
-}
 
 var MPV_PROGRAM = null;
 var SOX_PROGRAM = null;
 var YTDLP_PROGRAM = null;
 var YOUTUBEDL_PROGRAM = null;
-
-populate_Paths()
-.then( () => {
-  //~ global.log("Paths:" + JSON.stringify(Paths, null, 2));
-  MPV_PROGRAM = Paths["mpv"];
-  SOX_PROGRAM = Paths["sox"];
-  YTDLP_PROGRAM = Paths["yt-dlp"];
-  YOUTUBEDL_PROGRAM = Paths["youtube-dl"];
-} )
-.catch( e => {global.log("populate_Paths() error: " + e)} );
 
 var YTDL_PROGRAM = () => {
   //returns : path to yt-dlp or youtube-dl; or null.
@@ -1347,6 +1330,7 @@ var WebRadioReceiverAndRecorder = class WebRadioReceiverAndRecorder extends Text
     this.settings.bind("last-category", "last_category");
     this.settings.bind("switch-on-last-station-at-start-up", "switch_on_last_station_at_start_up",
       () => { this.on_switch_on_last_station_at_start_up() });
+    this.settings.bind("restore-previous-state", "restore_previous_state");
     this.settings.bind("notif-station-change", "notif_station_change");
     this.settings.bind("notif-song-change", "notif_song_change");
     this.settings.bind("notif-buttons-allowed", "notif_buttons_allowed");
@@ -4176,7 +4160,7 @@ var WebRadioReceiverAndRecorder = class WebRadioReceiverAndRecorder extends Text
 
   listen_to_last_station() {
     let id = this.last_radio_listened_to;
-    if ((this.switch_on_last_station_at_start_up || this.restart_after_reloading) && id && id.length > 0) {
+    if ((this.switch_on_last_station_at_start_up || (this.restore_previous_state && this.restart_after_reloading) && id && id.length > 0)) {
       this.start_mpv_radio(id);
     }
     id = null;
@@ -6849,6 +6833,15 @@ var WebRadioReceiverAndRecorder = class WebRadioReceiverAndRecorder extends Text
   }
 };
 
+var populate_Paths = async function() {
+  for (let program of Programs) {
+    await find_program_in_path(`${program}`)
+    .then((result) => {Paths[`${program}`] = result})
+    .catch(e => {global.log("find_program_in_path() error: " + e)});
+  }
+};
+
+
 // Loading: In this order:
 // _init()
 // on_applet_added_to_panel()
@@ -6865,5 +6858,15 @@ var WebRadioReceiverAndRecorder = class WebRadioReceiverAndRecorder extends Text
 function main(metadata, orientation, panel_height, instance_id) {
   METADATA = metadata;
   VERSION = metadata.version;
+  populate_Paths()
+  .then( () => {
+    //~ global.log("Paths:" + JSON.stringify(Paths, null, 2));
+    MPV_PROGRAM = Paths["mpv"];
+    SOX_PROGRAM = Paths["sox"];
+    YTDLP_PROGRAM = Paths["yt-dlp"];
+    YOUTUBEDL_PROGRAM = Paths["youtube-dl"];
+  } )
+  .catch( e => {global.log("populate_Paths() error: " + e)} );
+
   return new WebRadioReceiverAndRecorder(orientation, panel_height, instance_id);
 }
